@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Orca · Report Designer — Planner & Templates (prototype)</title>
+<style>
+  :root{
+    --blue:#2563EB; --blue-soft:#EAF1FE; --teal:#0D9488; --teal-soft:#E2F4F1;
+    --ink:#111827; --muted:#6B7280; --faint:#9CA3AF;
+    --line:#E9ECF1; --line-2:#DFE3EA; --surface:#F7F8FA; --surface-2:#F1F3F6;
+    --white:#fff; --radius:12px; --radius-sm:8px;
+    --amber:#B45309; --amber-soft:#FCEFD8; --green:#15803D; --green-soft:#E6F4EA; --red:#B91C1C;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;}
+  body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink); background:#E5E7EB; font-size:14px; line-height:1.45; -webkit-font-smoothing:antialiased;}
+  .app{max-width:1360px; margin:18px auto; height:calc(100vh - 36px); min-height:700px;
+    background:var(--white); border-radius:16px; overflow:hidden; position:relative;
+    box-shadow:0 10px 40px rgba(17,24,39,.14); display:flex; flex-direction:column;}
+  .topbar{height:60px; display:flex; align-items:center; gap:12px; padding:0 16px; border-bottom:1px solid var(--line); flex:0 0 auto;}
+  .topbar .brand{display:flex; align-items:center; gap:10px; font-weight:600; font-size:18px;}
+  .topbar .brand svg{color:var(--blue);}
+  .icon-btn{width:34px;height:34px;border-radius:9px;border:1px solid var(--line-2);background:var(--white);
+    display:inline-flex;align-items:center;justify-content:center;color:var(--muted); cursor:pointer;}
+  .icon-btn:hover{background:var(--surface-2);}
+  .spacer{flex:1;}
+  .toolbtn{height:34px;border-radius:9px;border:1px solid var(--line-2);background:var(--white);
+    padding:0 12px;display:inline-flex;align-items:center;gap:7px;color:#374151;cursor:pointer;font-size:13px;}
+  .toolbtn:hover{background:var(--surface-2);}
+  .layout{flex:1; display:flex; min-height:0;}
+  .sidebar{width:248px; flex:0 0 auto; border-right:1px solid var(--line); display:flex; flex-direction:column; background:var(--white);}
+  .center{flex:1; min-width:0; border-right:1px solid var(--line); display:flex; flex-direction:column; background:var(--white);}
+  .preview{width:560px; flex:0 0 auto; background:var(--surface); display:flex; flex-direction:column;}
+  @media(max-width:1200px){ .preview{width:440px;} }
+  .side-actions{display:flex; gap:8px; padding:14px 14px 12px;}
+  .btn{height:34px;border-radius:9px;border:1px solid var(--line-2);background:var(--white);
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;font-size:13px;font-weight:500;color:#374151;flex:1;}
+  .btn:hover{background:var(--surface-2);}
+  .btn.primary{background:var(--blue);border-color:var(--blue);color:#fff;}
+  .btn.primary:hover{background:#1d4fd0;}
+  .side-scroll{flex:1; overflow:auto; padding:0 8px 14px;}
+  .nav-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:9px;color:#374151;cursor:pointer;font-size:13px;}
+  .nav-item:hover{background:var(--surface-2);}
+  .nav-item.active{background:var(--blue-soft);color:#1d4fd0;font-weight:500;}
+  .nav-item .badge{margin-left:auto;font-size:11px;background:var(--surface-2);color:var(--muted);border-radius:20px;padding:1px 7px;}
+  .nav-item.active .badge{background:#fff;color:#1d4fd0;}
+  .grp{margin-top:10px;}
+  .grp-head{display:flex;align-items:center;gap:6px;padding:6px 10px;color:var(--faint);font-size:11px;letter-spacing:.04em;text-transform:uppercase;font-weight:600;cursor:pointer;}
+  .grp-head .count{margin-left:auto;}
+  .rep-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:9px;color:#374151;cursor:pointer;font-size:13px;}
+  .rep-item:hover{background:var(--surface-2);}
+  .rep-item.active{background:var(--surface-2);font-weight:500;}
+  .rep-item .dot{width:6px;height:6px;border-radius:50%;background:var(--faint);flex:0 0 auto;}
+  .rep-item .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .rep-item .kebab{margin-left:auto;color:var(--faint);opacity:0;}
+  .rep-item:hover .kebab{opacity:1;}
+  .sched-pill{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--teal);background:var(--teal-soft);border-radius:20px;padding:1px 7px;}
+  .c-head{padding:18px 22px 8px;}
+  .c-head h1{font-size:20px;margin:0 0 4px;font-weight:600;}
+  .c-head p{margin:0;color:var(--muted);font-size:13px;}
+  .seg{display:inline-flex;background:var(--surface-2);border-radius:9px;padding:3px;margin-top:14px;gap:2px;}
+  .seg button{border:0;background:transparent;padding:6px 14px;border-radius:7px;font-size:13px;color:var(--muted);cursor:pointer;font-weight:500;}
+  .seg button.active{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.06);}
+  .c-scroll{flex:1;overflow:auto;padding:6px 22px 22px;}
+  .tpl-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px;}
+  @media(max-width:1200px){ .tpl-grid{grid-template-columns:1fr;} }
+  .tpl{border:1px solid var(--line-2);border-radius:var(--radius);padding:14px;cursor:pointer;background:var(--white);transition:border-color .12s;}
+  .tpl:hover{border-color:#c3c9d4;background:#fcfcfd;}
+  .tpl.sel{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue-soft);}
+  .tpl .ic{width:34px;height:34px;border-radius:9px;background:var(--teal-soft);color:var(--teal);display:flex;align-items:center;justify-content:center;margin-bottom:10px;}
+  .tpl.blank .ic{background:var(--surface-2);color:var(--muted);}
+  .tpl h3{margin:0 0 3px;font-size:14px;font-weight:600;}
+  .tpl p{margin:0 0 10px;font-size:12.5px;color:var(--muted);line-height:1.4;}
+  .chips{display:flex;flex-wrap:wrap;gap:5px;}
+  .chip{font-size:11px;color:#4b5563;background:var(--surface-2);border-radius:20px;padding:2px 8px;}
+  .cfg .row{margin-bottom:16px;}
+  .cfg label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:500;}
+  .field, select.field{width:100%;height:38px;border:1px solid var(--line-2);border-radius:9px;display:flex;align-items:center;gap:8px;padding:0 11px;background:var(--white);color:#374151;font-size:13px;cursor:pointer;font-family:inherit;}
+  .field .chev{margin-left:auto;color:var(--faint);}
+  .checklist{border:1px solid var(--line-2);border-radius:var(--radius);overflow:hidden;}
+  .chk{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);font-size:13px;}
+  .chk:last-child{border-bottom:0;}
+  .chk input{width:16px;height:16px;accent-color:var(--blue);}
+  .chk .sub{color:var(--faint);font-size:11.5px;margin-left:auto;}
+  .cfg-actions{display:flex;gap:10px;margin-top:20px;}
+  .cfg-actions .btn{flex:none;padding:0 16px;height:38px;}
+  .back-link{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:12.5px;cursor:pointer;margin:2px 0 12px;}
+  .back-link:hover{color:var(--ink);}
+  .chat-alt{margin-top:20px;border-top:1px dashed var(--line-2);padding-top:16px;}
+  .chat-alt .lbl{font-size:12px;color:var(--faint);margin-bottom:8px;}
+  .chatbox{border:1px solid var(--line-2);border-radius:var(--radius);padding:12px;}
+  .chatbox .inp{color:var(--faint);font-size:13px;}
+  .chatbox .foot{display:flex;align-items:center;gap:14px;margin-top:18px;color:var(--muted);font-size:12px;}
+  .chatbox .foot .send{margin-left:auto;width:30px;height:30px;border-radius:50%;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;}
+  .pv-head{height:52px;display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid var(--line);flex:0 0 auto;background:var(--white);}
+  .pv-body{flex:1;overflow:auto;padding:22px;display:flex;justify-content:center;}
+  .a4{width:100%;max-width:500px;background:#fff;border:1px solid var(--line);border-radius:6px;min-height:600px;padding:30px 28px;box-shadow:0 1px 3px rgba(0,0,0,.05);height:fit-content;}
+  .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--faint);height:100%;padding:40px;}
+  .empty .big{font-size:24px;color:#cfd4dc;font-weight:600;margin-bottom:6px;}
+  .empty .sub{font-size:13px;color:var(--faint);max-width:280px;}
+  .empty .spark{color:var(--blue);margin-bottom:14px;}
+  /* report content */
+  .rep h2{font-size:21px;margin:0 0 6px;line-height:1.2;}
+  .rep .meta{color:var(--faint);font-size:11px;margin:0 0 4px;text-transform:uppercase;letter-spacing:.04em;}
+  .rep .desc{color:#4b5563;font-size:12px;margin:8px 0 16px;line-height:1.5;}
+  .sec{margin:18px 0;}
+  .sec-h{font-size:12px;font-weight:600;color:var(--ink);margin:0 0 9px;display:flex;align-items:center;gap:7px;border-bottom:1px solid var(--line);padding-bottom:6px;}
+  .sec-h .n{width:18px;height:18px;border-radius:5px;background:var(--surface-2);color:var(--muted);font-size:10px;display:flex;align-items:center;justify-content:center;font-weight:600;}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:6px;}
+  .kpi{background:var(--surface);border-radius:8px;padding:8px 9px;}
+  .kpi .k{font-size:8.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;}
+  .kpi .v{font-size:15px;font-weight:600;margin-top:2px;}
+  .kpi .d{font-size:9px;margin-top:1px;}
+  .up{color:var(--green);} .down{color:var(--red);}
+  .rtable{width:100%;border-collapse:collapse;font-size:10.5px;margin-top:2px;}
+  .rtable th{text-align:left;color:var(--faint);font-weight:600;font-size:8.5px;text-transform:uppercase;letter-spacing:.03em;padding:5px 5px;border-bottom:1px solid var(--line-2);}
+  .rtable td{padding:5px 5px;border-bottom:1px solid var(--line);}
+  .rtable td.num,.rtable th.num{text-align:right;}
+  .rtable tr:last-child td{border-bottom:0;}
+  .rtable .co{font-weight:600;}
+  .rtable .sct{color:var(--faint);font-size:9px;}
+  .legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
+  .legend span{display:inline-flex;align-items:center;gap:5px;font-size:9.5px;color:#4b5563;}
+  .legend i{width:8px;height:8px;border-radius:2px;display:inline-block;}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;}
+  .chart-cap{font-size:9px;color:var(--faint);text-align:center;margin-top:4px;}
+  .pagebreak{border-top:1px dashed var(--line-2);margin:20px 0;text-align:center;}
+  .pagebreak span{background:#fff;color:var(--faint);font-size:9px;padding:0 8px;position:relative;top:-7px;}
+  /* planner */
+  .planner-tbl{width:100%;border:1px solid var(--line-2);border-radius:var(--radius);overflow:hidden;border-collapse:separate;border-spacing:0;margin-top:8px;}
+  .planner-tbl th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--faint);text-align:left;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--line);font-weight:600;}
+  .planner-tbl td{padding:12px 14px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:middle;}
+  .planner-tbl tr:last-child td{border-bottom:0;}
+  .tag{font-size:11px;border-radius:20px;padding:2px 9px;display:inline-flex;align-items:center;gap:5px;font-weight:500;}
+  .tag.on{background:var(--green-soft);color:var(--green);}
+  .tag.paused{background:var(--surface-2);color:var(--muted);}
+  .cadence{display:inline-flex;align-items:center;gap:6px;color:#374151;}
+  .overlay{position:absolute;inset:0;background:rgba(17,24,39,.45);display:none;align-items:center;justify-content:center;z-index:30;}
+  .overlay.open{display:flex;}
+  .modal{width:440px;background:#fff;border-radius:16px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.25);}
+  .modal h3{margin:0 0 4px;font-size:17px;}
+  .modal .msub{margin:0 0 18px;color:var(--muted);font-size:13px;}
+  .modal .row{margin-bottom:14px;}
+  .modal label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:500;}
+  .modal input[type=text]{width:100%;height:38px;border:1px solid var(--line-2);border-radius:9px;padding:0 11px;font-size:13px;font-family:inherit;}
+  .freq{display:flex;gap:8px;}
+  .freq button{flex:1;height:36px;border:1px solid var(--line-2);background:#fff;border-radius:9px;font-size:12.5px;cursor:pointer;color:#374151;}
+  .freq button.active{border-color:var(--teal);background:var(--teal-soft);color:var(--teal);font-weight:500;}
+  .deliv{display:flex;gap:18px;font-size:13px;color:#374151;}
+  .deliv label{display:flex;align-items:center;gap:7px;color:#374151;font-weight:400;margin:0;}
+  .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:22px;}
+  .modal-actions .btn{flex:none;padding:0 18px;height:38px;}
+  .modal-actions .primary{background:var(--teal);border-color:var(--teal);}
+  .note{font-size:12px;color:var(--teal);background:var(--teal-soft);border-radius:8px;padding:8px 11px;display:flex;gap:8px;align-items:flex-start;margin-top:6px;}
+  .hidden{display:none !important;}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="topbar">
+    <button class="icon-btn" title="Collapse panel"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg></button>
+    <div class="brand"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v6"/><circle cx="12" cy="11" r="2"/><path d="M10.5 12.6 6 21M13.5 12.6 18 21"/></svg> Report designer</div>
+    <div class="spacer"></div>
+    <div class="toolbtn">Format: Auto <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div>
+    <div class="toolbtn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> Select &amp; Edit</div>
+    <div class="toolbtn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Download</div>
+    <button class="icon-btn" style="margin-left:6px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+  </div>
+
+  <div class="layout">
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <div class="side-actions">
+        <button class="btn primary" onclick="goTemplates()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Report</button>
+        <button class="btn" onclick="openModal('group')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z"/></svg> Group</button>
+      </div>
+      <div class="side-scroll">
+        <div class="nav-item" id="navPlanner" onclick="goPlanner()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Planner <span class="badge">3</span></div>
+        <div class="grp">
+          <div class="grp-head">Recents <span class="count">5</span></div>
+          <div class="rep-item active" onclick="selectReport(this,'org')"><span class="dot"></span><span class="nm">Q4 2024 — Organization overview</span><span class="kebab">···</span></div>
+          <div class="rep-item" onclick="selectReport(this,'A')"><span class="dot"></span><span class="nm">Meridian Fund I — Q4 quarterly</span><span class="sched-pill">Q</span></div>
+          <div class="rep-item" onclick="selectReport(this,'B')"><span class="dot"></span><span class="nm">Atlas Fund II — LP report</span><span class="sched-pill">M</span></div>
+          <div class="rep-item" onclick="selectReport(this,'A')"><span class="dot"></span><span class="nm">Meridian Fund I — portfolio</span><span class="kebab">···</span></div>
+          <div class="rep-item" onclick="selectReport(this,'B')"><span class="dot"></span><span class="nm">Atlas Fund II — cash flows</span><span class="kebab">···</span></div>
+        </div>
+        <div class="grp">
+          <div class="grp-head">Board pack <span class="count">2</span></div>
+          <div class="rep-item" onclick="selectReport(this,'org')"><span class="dot"></span><span class="nm">2024 annual — all funds</span><span class="kebab">···</span></div>
+          <div class="rep-item" onclick="selectReport(this,'org')"><span class="dot"></span><span class="nm">H1 2025 board summary</span><span class="kebab">···</span></div>
+        </div>
+        <div class="grp">
+          <div class="grp-head">Archive <span class="count">2</span></div>
+          <div class="rep-item" onclick="selectReport(this,'A')"><span class="dot"></span><span class="nm">Meridian Fund I — Q3 2024</span><span class="kebab">···</span></div>
+          <div class="rep-item" onclick="selectReport(this,'B')"><span class="dot"></span><span class="nm">Atlas Fund II — Q3 2024</span><span class="kebab">···</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CENTER -->
+    <div class="center">
+      <div id="viewTemplates">
+        <div class="c-head">
+          <h1>Start a report</h1>
+          <p>Pick a template and Orca AI fills it with your fund data. You can schedule it to refresh every period.</p>
+          <div class="seg"><button class="active">Templates</button><button onclick="goPlanner()">Planner</button></div>
+        </div>
+        <div class="c-scroll">
+          <div class="tpl-grid">
+            <div class="tpl" onclick="selectTpl(this,'Quarterly Fund Report')">
+              <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
+              <h3>Quarterly Fund Report</h3>
+              <p>Fund performance for the quarter — headline returns, NAV bridge and trends.</p>
+              <div class="chips"><span class="chip">IRR</span><span class="chip">MOIC</span><span class="chip">TVPI</span><span class="chip">DPI</span><span class="chip">NAV</span></div>
+            </div>
+            <div class="tpl" onclick="selectTpl(this,'Investor (LP) Report')">
+              <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg></div>
+              <h3>Investor (LP) Report</h3>
+              <p>Per-investor view: capital calls, distributions and current NAV.</p>
+              <div class="chips"><span class="chip">Capital calls</span><span class="chip">Distributions</span><span class="chip">NAV</span></div>
+            </div>
+            <div class="tpl" onclick="selectTpl(this,'Portfolio Overview')">
+              <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></div>
+              <h3>Portfolio Overview</h3>
+              <p>All portfolio companies — valuation, ownership, revenue and period change.</p>
+              <div class="chips"><span class="chip">Fair value</span><span class="chip">Ownership %</span><span class="chip">MOIC</span></div>
+            </div>
+            <div class="tpl blank" onclick="selectTpl(this,'Blank report')">
+              <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
+              <h3>Blank report</h3>
+              <p>Start from an empty page and describe what you need in chat.</p>
+              <div class="chips"><span class="chip">Free-form</span></div>
+            </div>
+          </div>
+          <div class="chat-alt">
+            <div class="lbl">Or describe it in your own words</div>
+            <div class="chatbox"><div class="inp">Describe the report you want…</div>
+              <div class="foot"><span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Data</span><span>📎 Document</span>
+                <span class="send"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="viewConfigure" class="hidden">
+        <div class="c-head">
+          <div class="back-link" onclick="goTemplates()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg> Templates</div>
+          <h1 id="cfgTitle">Quarterly Fund Report</h1>
+          <p>Confirm the data and sections, then generate now or schedule it to refresh automatically.</p>
+        </div>
+        <div class="c-scroll">
+          <div class="cfg">
+            <div class="row"><label>Data source</label>
+              <select class="field" id="scopeSel" onchange="onScopeChange()">
+                <option value="org">Orca Capital — Organization (2 funds · 13 companies)</option>
+                <option value="A">Meridian Ventures Fund I (5 companies)</option>
+                <option value="B">Atlas Growth Fund II (8 companies)</option>
+              </select>
+            </div>
+            <div class="row"><label>Period</label>
+              <select class="field"><option>Q4 2024 (latest closed)</option><option>Q3 2024</option><option>FY 2024</option><option>FY 2023</option></select>
+            </div>
+            <div class="row"><label>Sections</label>
+              <div class="checklist">
+                <div class="chk"><input type="checkbox" checked><span>Executive summary</span><span class="sub">AI generated</span></div>
+                <div class="chk"><input type="checkbox" checked><span>Performance metrics</span><span class="sub">IRR · MOIC · TVPI · DPI</span></div>
+                <div class="chk"><input type="checkbox" checked><span>NAV trend &amp; bridge</span><span class="sub">2 charts</span></div>
+                <div class="chk"><input type="checkbox" checked><span>Capital activity</span><span class="sub">calls vs distributions</span></div>
+                <div class="chk"><input type="checkbox" checked><span>Portfolio companies table</span><span class="sub">table</span></div>
+                <div class="chk"><input type="checkbox" checked><span>Fair value by sector</span><span class="sub">donut</span></div>
+              </div>
+            </div>
+            <div class="cfg-actions">
+              <button class="btn primary" onclick="generate()">Generate now</button>
+              <button class="btn" onclick="openModal('schedule')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Schedule…</button>
+            </div>
+            <div class="note"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex:0 0 auto;margin-top:1px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg> Scheduling keeps this structure and re-runs it each new period, then delivers the fresh report by email or in-app.</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="viewPlanner" class="hidden">
+        <div class="c-head">
+          <h1>Planner</h1>
+          <p>Scheduled reports that regenerate automatically when a new period is added to the system.</p>
+          <div class="seg"><button onclick="goTemplates()">Templates</button><button class="active">Planner</button></div>
+        </div>
+        <div class="c-scroll">
+          <table class="planner-tbl">
+            <thead><tr><th>Report</th><th>Cadence</th><th>Next run</th><th>Delivery</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Quarterly Fund Report</strong><br><span style="color:var(--faint);font-size:12px;">Meridian Ventures Fund I</span></td><td><span class="cadence"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>Every quarter</span></td><td>Apr 1, 2026</td><td>Email · 4 recipients</td><td><span class="tag on">● Active</span></td></tr>
+              <tr><td><strong>LP report</strong><br><span style="color:var(--faint);font-size:12px;">Atlas Growth Fund II · per investor</span></td><td><span class="cadence"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>Monthly</span></td><td>Jul 1, 2026</td><td>In-app</td><td><span class="tag on">● Active</span></td></tr>
+              <tr><td><strong>Organization overview</strong><br><span style="color:var(--faint);font-size:12px;">Orca Capital · 2 funds</span></td><td><span class="cadence"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>On new period</span></td><td>When data lands</td><td>Email · 2 recipients</td><td><span class="tag paused">❚❚ Paused</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- PREVIEW -->
+    <div class="preview">
+      <div class="pv-head">
+        <button class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
+        <div class="toolbtn">Format: A4 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div>
+        <div class="spacer"></div>
+        <span style="font-size:12px;color:var(--faint);" id="pvScopeLbl">Preview</span>
+      </div>
+      <div class="pv-body">
+        <div class="empty" id="pvEmpty">
+          <div class="spark"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3l1.8 4.5L18 9l-4.2 1.5L12 15l-1.8-4.5L6 9l4.2-1.5z"/><path d="M19 14l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></div>
+          <div class="big">Your report will appear here</div>
+          <div class="sub">Choose a template or describe what you need, and the report renders on this page.</div>
+        </div>
+        <div class="a4 hidden" id="pvReport"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALS -->
+  <div class="overlay" id="overlay">
+    <div class="modal" id="modalSchedule">
+      <h3>Schedule report</h3>
+      <p class="msub">Regenerate this template automatically and deliver the fresh report.</p>
+      <div class="row"><label>Name</label><input type="text" value="Quarterly Fund Report — Meridian Fund I"></div>
+      <div class="row"><label>Frequency</label><div class="freq"><button onclick="pickFreq(this)">Monthly</button><button class="active" onclick="pickFreq(this)">Every quarter</button><button onclick="pickFreq(this)">On new period</button></div></div>
+      <div class="row"><label>Delivery</label><div class="deliv"><label><input type="checkbox" checked> In-app</label><label><input type="checkbox" checked> Email</label></div></div>
+      <div class="row"><label>Email recipients</label><input type="text" value="lp-reporting@orca.com, gp@orca.com"></div>
+      <div class="modal-actions"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="confirmSchedule()">Schedule</button></div>
+    </div>
+    <div class="modal hidden" id="modalGroup" style="width:380px;">
+      <h3 style="text-align:center;">Create group</h3>
+      <div class="row" style="margin-top:14px;"><input type="text" value="Recents 1"></div>
+      <div class="modal-actions" style="justify-content:center;"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" style="background:var(--teal);border-color:var(--teal);" onclick="closeModal()">Apply</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const Q = ['Q1 23','Q2 23','Q3 23','Q4 23','Q1 24','Q2 24','Q3 24','Q4 24'];
+const SECTOR_COLORS = {SaaS:'#0D9488',Fintech:'#2563EB',Healthtech:'#7C3AED',Logistics:'#F59E0B',Edtech:'#EC4899','AI / Data':'#0EA5E9',Cybersecurity:'#6366F1',Climate:'#10B981',Ecommerce:'#F97316',Robotics:'#14B8A6',Foodtech:'#EF4444'};
+// build 8-quarter revenue series from final value + YoY growth
+function series(final, yoy){const out=[];for(let i=0;i<8;i++){const f=Math.pow(1+yoy,(i-7)/4);out.push(+(final*f).toFixed(2));}return out;}
+const FUNDS = {
+  A:{key:'A',name:'Meridian Ventures Fund I',vintage:2019,committed:60,
+     irr:24.6,moic:2.20,tvpi:2.35,dpi:0.55,nav:48.2,called:52.0,dist:28.6,
+     navSeries:[28,31,33,36,39,42,45,48.2],
+     calls:[2.0,1.5,1.0,0.5,1.0,0.5,0.5,0.5], dists:[0,0,0,1.0,0.5,2.0,1.5,3.0],
+     companies:[
+       {n:'Nimbus Cloud',s:'SaaS',inv:6.0,own:14,fv:18.5,rev:8.2,yoy:38},
+       {n:'PayLoop',s:'Fintech',inv:5.0,own:11,fv:11.0,rev:5.4,yoy:34},
+       {n:'Verde Bio',s:'Healthtech',inv:7.0,own:18,fv:9.5,rev:2.1,yoy:21},
+       {n:'CargoWise',s:'Logistics',inv:4.0,own:9,fv:5.8,rev:3.0,yoy:12},
+       {n:'BrightLearn',s:'Edtech',inv:3.5,own:8,fv:3.4,rev:1.4,yoy:-6}
+     ]},
+  B:{key:'B',name:'Atlas Growth Fund II',vintage:2021,committed:120,
+     irr:31.2,moic:1.85,tvpi:1.95,dpi:0.22,nav:108,called:94,dist:20.7,
+     navSeries:[62,68,74,79,85,92,99,108],
+     calls:[5,4,3,3,2.5,2,2,1.5], dists:[0,0,1,0.5,1,1.5,2,2.5],
+     companies:[
+       {n:'DataForge',s:'AI / Data',inv:14,own:16,fv:32,rev:12,yoy:52},
+       {n:'SecureLayer',s:'Cybersecurity',inv:11,own:13,fv:21,rev:9.5,yoy:41},
+       {n:'Helix Health',s:'Healthtech',inv:12,own:15,fv:18,rev:6.2,yoy:28},
+       {n:'FinScope',s:'Fintech',inv:9,own:10,fv:15.5,rev:7.1,yoy:33},
+       {n:'GreenGrid',s:'Climate',inv:10,own:12,fv:13,rev:4.0,yoy:24},
+       {n:'MotionAI',s:'Robotics',inv:7,own:11,fv:11.5,rev:2.2,yoy:63},
+       {n:'ShopFlow',s:'Ecommerce',inv:8,own:9,fv:9.2,rev:5.5,yoy:9},
+       {n:'UrbanEats',s:'Foodtech',inv:6,own:7,fv:4.5,rev:3.1,yoy:-12}
+     ]}
+};
+function scopeData(scope){
+  if(scope==='A'||scope==='B') return FUNDS[scope];
+  const a=FUNDS.A,b=FUNDS.B;
+  const add=(x,y)=>x.map((v,i)=>+(v+y[i]).toFixed(2));
+  return {key:'org',name:'Orca Capital — Organization',vintage:'2019–2021',committed:180,
+    irr:28.5,moic:1.95,tvpi:2.08,dpi:0.31,
+    nav:+(a.nav+b.nav).toFixed(1),called:+(a.called+b.called).toFixed(1),dist:+(a.dist+b.dist).toFixed(1),
+    navSeries:add(a.navSeries,b.navSeries),calls:add(a.calls,b.calls),dists:add(a.dists,b.dists),
+    companies:a.companies.concat(b.companies)};
+}
+const fmt=v=>'$'+(v>=100?v.toFixed(0):v.toFixed(1))+'M';
+// ---- SVG charts ----
+function lineChart(vals,w,h,color){
+  const pad=6,max=Math.max(...vals)*1.05,min=Math.min(...vals)*0.9;
+  const x=i=>pad+i*(w-2*pad)/(vals.length-1), y=v=>h-pad-(v-min)/(max-min)*(h-2*pad);
+  let d=vals.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join(' ');
+  let area=d+` L${x(vals.length-1).toFixed(1)} ${h-pad} L${x(0).toFixed(1)} ${h-pad} Z`;
+  let dots=vals.map((v,i)=>`<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="2" fill="${color}"/>`).join('');
+  return `<svg width="100%" viewBox="0 0 ${w} ${h}"><path d="${area}" fill="${color}" opacity="0.08"/><path d="${d}" fill="none" stroke="${color}" stroke-width="2"/>${dots}</svg>`;
+}
+function groupedBars(a,b,w,h){
+  const pad=14,max=Math.max(...a,...b)*1.1,n=a.length,gw=(w-2*pad)/n;
+  const y=v=>h-pad-(v/max)*(h-2*pad);
+  let bars='';
+  for(let i=0;i<n;i++){const cx=pad+i*gw, bw=gw*0.32;
+    bars+=`<rect x="${(cx+gw*0.1).toFixed(1)}" y="${y(a[i]).toFixed(1)}" width="${bw.toFixed(1)}" height="${(h-pad-y(a[i])).toFixed(1)}" rx="1.5" fill="#2563EB"/>`;
+    bars+=`<rect x="${(cx+gw*0.1+bw+2).toFixed(1)}" y="${y(b[i]).toFixed(1)}" width="${bw.toFixed(1)}" height="${(h-pad-y(b[i])).toFixed(1)}" rx="1.5" fill="#0D9488"/>`;
+    bars+=`<text x="${(cx+gw/2).toFixed(1)}" y="${h-3}" font-size="6.5" fill="#9CA3AF" text-anchor="middle">${Q[i]}</text>`;}
+  return `<svg width="100%" viewBox="0 0 ${w} ${h}"><line x1="${pad}" y1="${h-pad}" x2="${w-pad}" y2="${h-pad}" stroke="#E9ECF1"/>${bars}</svg>`;
+}
+function donut(segs,size){
+  const r=size/2,ir=r*0.58,cx=r,cy=r,tot=segs.reduce((s,x)=>s+x.value,0);let ang=-Math.PI/2,paths='';
+  segs.forEach(g=>{const a2=ang+g.value/tot*2*Math.PI;
+    const x1=cx+r*Math.cos(ang),y1=cy+r*Math.sin(ang),x2=cx+r*Math.cos(a2),y2=cy+r*Math.sin(a2);
+    const xi1=cx+ir*Math.cos(a2),yi1=cy+ir*Math.sin(a2),xi2=cx+ir*Math.cos(ang),yi2=cy+ir*Math.sin(ang);
+    const large=(a2-ang)>Math.PI?1:0;
+    paths+=`<path d="M${x1.toFixed(1)} ${y1.toFixed(1)} A${r} ${r} 0 ${large} 1 ${x2.toFixed(1)} ${y2.toFixed(1)} L${xi1.toFixed(1)} ${yi1.toFixed(1)} A${ir} ${ir} 0 ${large} 0 ${xi2.toFixed(1)} ${yi2.toFixed(1)} Z" fill="${g.color}"/>`;ang=a2;});
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${paths}</svg>`;
+}
+function waterfall(steps,w,h){
+  const pad=16,vals=steps.map(s=>s.v),max=Math.max(...steps.map(s=>s.cum||s.v))*1.12;
+  const n=steps.length,gw=(w-2*pad)/n,y=v=>h-pad-(v/max)*(h-2*pad);let out='',run=0;
+  steps.forEach((s,i)=>{const cx=pad+i*gw+gw*0.18,bw=gw*0.64;let top,bot,col;
+    if(s.type==='total'){top=y(s.v);bot=h-pad;col=s.v>=0?'#0D9488':'#EF4444';run=s.v;}
+    else{const start=run,end=run+s.v;top=y(Math.max(start,end));bot=y(Math.min(start,end));col=s.v>=0?'#86C9BC':'#F0A6A6';run=end;}
+    out+=`<rect x="${cx.toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(2,bot-top).toFixed(1)}" rx="1.5" fill="${col}"/>`;
+    out+=`<text x="${(cx+bw/2).toFixed(1)}" y="${h-4}" font-size="6" fill="#9CA3AF" text-anchor="middle">${s.label}</text>`;});
+  return `<svg width="100%" viewBox="0 0 ${w} ${h}">${out}</svg>`;
+}
+function hbars(items,w){
+  const max=Math.max(...items.map(i=>i.v)),rh=16,h=items.length*rh+4;let out='';
+  items.forEach((it,i)=>{const bw=(it.v/max)*(w-120);
+    out+=`<text x="0" y="${i*rh+11}" font-size="8" fill="#374151">${it.label}</text>`;
+    out+=`<rect x="78" y="${i*rh+3}" width="${Math.max(2,bw).toFixed(1)}" height="9" rx="2" fill="${it.color||'#0D9488'}"/>`;
+    out+=`<text x="${(78+bw+4).toFixed(1)}" y="${i*rh+11}" font-size="8" fill="#6B7280">${it.t}</text>`;});
+  return `<svg width="100%" viewBox="0 0 ${w} ${h}">${out}</svg>`;
+}
+// ---- report builder ----
+function buildReport(scope){
+  const d=scopeData(scope);
+  const periodLabel='Q4 2024';
+  // sectors
+  const sec={};d.companies.forEach(c=>{sec[c.s]=(sec[c.s]||0)+c.fv;});
+  const segs=Object.entries(sec).sort((a,b)=>b[1]-a[1]).map(([k,v])=>({label:k,value:v,color:SECTOR_COLORS[k]||'#94A3B8'}));
+  // nav bridge (FY24): begin Q4'23 -> end Q4'24
+  const begin=d.navSeries[3],end=d.navSeries[7];
+  const contrib=d.calls.slice(4).reduce((s,x)=>s+x,0), distr=d.dists.slice(4).reduce((s,x)=>s+x,0);
+  const valchg=+(end-begin-contrib+distr).toFixed(1);
+  const bridge=[{label:'Begin',type:'total',v:begin},{label:'+Calls',type:'up',v:contrib},{label:'+Value',type:'up',v:valchg},{label:'−Dist',type:'down',v:-distr},{label:'End',type:'total',v:end}];
+  // companies sorted by fv
+  const comps=[...d.companies].sort((a,b)=>b.fv-a.fv);
+  const totFV=comps.reduce((s,c)=>s+c.fv,0), totInv=comps.reduce((s,c)=>s+c.inv,0);
+  const movers=comps.slice(0,5).map(c=>({label:c.n,v:+(c.fv/c.inv).toFixed(2),t:(c.fv/c.inv).toFixed(2)+'x',color:'#0D9488'}));
+  // exec text
+  const navStr=fmt(d.nav);
+  const exec= scope==='org'
+    ? `Across both funds, NAV reached ${navStr} at ${periodLabel}, up ${(((end-begin)/begin)*100).toFixed(0)}% over FY2024. Blended net IRR is ${d.irr}% with a ${d.moic}x MOIC across ${comps.length} active companies. Atlas Growth Fund II drove most of the value gain; one position (UrbanEats) is marked below cost.`
+    : `${d.name} delivered a ${d.irr}% net IRR and ${d.moic}x MOIC at ${periodLabel}. NAV of ${navStr} is up ${(((end-begin)/begin)*100).toFixed(0)}% over FY2024 on ${comps.length} active positions. ${comps[0].n} remains the top driver at ${(comps[0].fv/comps[0].inv).toFixed(2)}x.`;
+  const kpi=(k,v,d2,up)=>`<div class="kpi"><div class="k">${k}</div><div class="v">${v}</div><div class="d ${up?'up':'down'}">${d2}</div></div>`;
+  const sh=(n,t)=>`<div class="sec-h"><span class="n">${n}</span>${t}</div>`;
+  let rows=comps.map(c=>{const moic=(c.fv/c.inv);return `<tr><td class="co">${c.n}<div class="sct">${c.s}</div></td><td class="num">${c.own}%</td><td class="num">$${c.inv.toFixed(1)}M</td><td class="num">$${c.fv.toFixed(1)}M</td><td class="num">${moic.toFixed(2)}x</td><td class="num">$${c.rev.toFixed(1)}M</td><td class="num ${c.yoy>=0?'up':'down'}">${c.yoy>=0?'+':''}${c.yoy}%</td></tr>`;}).join('');
+  return `<div class="rep">
+    <div class="meta">${scope==='org'?'Organization report':'Fund report'} · ${periodLabel} · generated Jun 22, 2026</div>
+    <h2>${scope==='org'?'Orca Capital — Q4 2024 Overview':d.name+' — Q4 2024'}</h2>
+    <div class="desc">Performance, capital activity and portfolio status as of Dec 31, 2024. Committed ${fmt(d.committed)} · vintage ${d.vintage} · ${comps.length} active companies.</div>
+
+    <div class="sec">${sh(1,'Performance metrics')}
+      <div class="kpis">
+        ${kpi('Net IRR',d.irr+'%','▲ 2.1 pts',true)}
+        ${kpi('MOIC',d.moic+'x','▲ 0.15x',true)}
+        ${kpi('TVPI',d.tvpi+'x','▲ 0.10x',true)}
+        ${kpi('DPI',d.dpi+'x','▲ 0.04x',true)}
+      </div>
+      <div class="kpis" style="grid-template-columns:repeat(3,1fr);margin-top:7px;">
+        ${kpi('NAV',fmt(d.nav),'▲ '+(((end-begin)/begin)*100).toFixed(0)+'%',true)}
+        ${kpi('Called',fmt(d.called),'of '+fmt(d.committed),true)}
+        ${kpi('Distributed',fmt(d.dist),'▲ '+fmt(distr)+' FY24',true)}
+      </div>
+    </div>
+
+    <div class="sec">${sh(2,'Executive summary')}
+      <div class="desc" style="margin:0;">${exec}</div>
+    </div>
+
+    <div class="sec">${sh(3,'NAV trend — 8 quarters')}
+      ${lineChart(d.navSeries,260,80,'#0D9488')}
+      <div class="chart-cap">Net asset value ($M), ${Q[0]} → ${Q[7]}</div>
+    </div>
+
+    <div class="two">
+      <div class="sec" style="margin-top:6px;">${sh(4,'NAV bridge — FY2024')}
+        ${waterfall(bridge,240,96)}
+        <div class="chart-cap">${fmt(begin)} → ${fmt(end)}</div>
+      </div>
+      <div class="sec" style="margin-top:6px;">${sh(5,'Fair value by sector')}
+        <div style="display:flex;align-items:center;gap:10px;">
+          ${donut(segs,86)}
+          <div class="legend" style="flex-direction:column;gap:4px;">${segs.map(s=>`<span><i style="background:${s.color}"></i>${s.label} · $${s.value.toFixed(1)}M</span>`).join('')}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pagebreak"><span>page 2</span></div>
+
+    <div class="sec">${sh(6,'Capital activity by quarter')}
+      ${groupedBars(d.calls,d.dists,260,96)}
+      <div class="legend"><span><i style="background:#2563EB"></i>Capital called</span><span><i style="background:#0D9488"></i>Distributions</span></div>
+    </div>
+
+    <div class="sec">${sh(7,'Portfolio companies — '+comps.length+' positions')}
+      <table class="rtable">
+        <thead><tr><th>Company</th><th class="num">Own.</th><th class="num">Invested</th><th class="num">Fair value</th><th class="num">MOIC</th><th class="num">Q rev.</th><th class="num">YoY</th></tr></thead>
+        <tbody>${rows}
+        <tr style="font-weight:600;"><td>Total</td><td class="num"></td><td class="num">$${totInv.toFixed(1)}M</td><td class="num">$${totFV.toFixed(1)}M</td><td class="num">${(totFV/totInv).toFixed(2)}x</td><td class="num"></td><td class="num"></td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="sec">${sh(8,'Top positions by MOIC')}
+      ${hbars(movers,260)}
+    </div>
+  </div>`;
+}
+
+// ---- nav / state ----
+let scope='org';
+function show(id){['viewTemplates','viewConfigure','viewPlanner'].forEach(v=>document.getElementById(v).classList.add('hidden'));document.getElementById(id).classList.remove('hidden');}
+function goTemplates(){show('viewTemplates');document.getElementById('navPlanner').classList.remove('active');}
+function goPlanner(){show('viewPlanner');document.getElementById('navPlanner').classList.add('active');}
+function selectTpl(el,name){document.querySelectorAll('.tpl').forEach(t=>t.classList.remove('sel'));el.classList.add('sel');document.getElementById('cfgTitle').textContent=name;setTimeout(()=>show('viewConfigure'),120);document.getElementById('navPlanner').classList.remove('active');}
+function onScopeChange(){scope=document.getElementById('scopeSel').value;}
+function generate(){
+  document.getElementById('pvEmpty').classList.add('hidden');
+  const pv=document.getElementById('pvReport');pv.classList.remove('hidden');
+  pv.innerHTML=buildReport(scope);
+  document.getElementById('pvScopeLbl').textContent=scopeData(scope).name;
+  document.querySelector('.pv-body').scrollTop=0;
+}
+function selectReport(el,sc){document.querySelectorAll('.rep-item').forEach(r=>r.classList.remove('active'));el.classList.add('active');scope=sc;const s=document.getElementById('scopeSel');if(s)s.value=sc;generate();}
+let modalKind='schedule';
+function openModal(kind){modalKind=kind;document.getElementById('overlay').classList.add('open');document.getElementById('modalSchedule').classList.toggle('hidden',kind!=='schedule');document.getElementById('modalGroup').classList.toggle('hidden',kind!=='group');}
+function closeModal(){document.getElementById('overlay').classList.remove('open');}
+function confirmSchedule(){closeModal();goPlanner();}
+function pickFreq(b){document.querySelectorAll('.freq button').forEach(x=>x.classList.remove('active'));b.classList.add('active');}
+document.getElementById('overlay').addEventListener('click',e=>{if(e.target.id==='overlay')closeModal();});
+// initial preview = org report so it looks alive
+generate();
+</script>
+</body>
+</html>
